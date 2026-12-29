@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SignDesk by Wood Between Studio: a two-way ASL and English conversation bridge for clinics, schools, and front desks.">
+  <title>SignDesk — Wood Between Studio</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to conversation</a>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 8h20v14H15l-7 5v-5H6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11 15h2m3 0h2m3 0h1" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+    <div><strong>SignDesk</strong><span>Wood Between Studio</span></div>
+  </div>
+  <div class="top-actions">
+    <span id="mode" class="mode">Connecting…</span>
+    <button id="text-size" class="ghost" type="button" aria-pressed="false">Larger text</button>
+    <button id="contrast" class="ghost" type="button" aria-pressed="false">High contrast</button>
+    <button id="end" class="secondary" type="button">End session</button>
+  </div>
+</header>
+
+<div id="demo-banner" class="demo-banner" hidden>
+  <strong>Demo mode</strong>
+  <span>Responses are simulated. Recordings are not translated, and no signing video is generated. Connect a Sign-Speak API key to use live ASL.</span>
+</div>
+
+<main id="main">
+  <section class="intro" aria-labelledby="heading">
+    <div>
+      <p class="eyebrow">Two-way ASL conversation</p>
+      <h1 id="heading">Every conversation starts with understanding.</h1>
+      <p class="lede">Sign, speak, or type. Share one screen and keep both sides of the conversation in view.</p>
+    </div>
+    <fieldset class="contexts">
+      <legend>Where are you today?</legend>
+      <div class="segmented">
+        <button type="button" data-context="clinic" aria-pressed="true">Clinic</button>
+        <button type="button" data-context="school" aria-pressed="false">School office</button>
+        <button type="button" data-context="desk" aria-pressed="false">Front desk</button>
+      </div>
+    </fieldset>
+  </section>
+
+  <div id="notice" class="notice" role="alert" hidden><span id="notice-text"></span><button type="button" id="notice-close" aria-label="Dismiss notification">×</button></div>
+  <div id="urgent-banner" class="urgent-banner" role="alert" hidden>
+    <div><strong>Urgent message</strong><p id="urgent-text"></p><small>This visual alert appears only on this screen. It does not contact emergency services.</small></div>
+    <button type="button" id="urgent-close">Dismiss alert</button>
+  </div>
+
+  <div class="workspace">
+    <section class="panel visitor-panel" aria-labelledby="visitor-title">
+      <div class="panel-head">
+        <div class="step" aria-hidden="true">01</div>
+        <div><h2 id="visitor-title">Visitor signs</h2><p>American Sign Language to English</p></div>
+      </div>
+      <div class="camera">
+        <video id="camera" muted playsinline autoplay aria-label="Your camera preview" hidden></video>
+        <div id="camera-placeholder" class="camera-placeholder">
+          <div class="camera-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="13" width="25" height="23" rx="5"/><path d="m32 21 10-6v19l-10-6"/></svg></div>
+          <strong>Your camera is off</strong>
+          <span>Frame your face, upper body, and both hands.</span>
+        </div>
+        <span id="record-timer" class="record-timer" hidden>00:00 / 00:30</span>
+      </div>
+
+      <label class="consent"><input id="consent" type="checkbox"><span>I agree to send my recordings to Sign-Speak for translation.</span></label>
+      <div class="record-actions">
+        <button id="record" class="primary" type="button">Start signing</button>
+        <button id="discard" class="secondary" type="button" hidden>Discard</button>
+      </div>
+      <label class="upload">
+        <input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M5 15v5h14v-5"/></svg>
+        <span>Upload a video clip</span>
+      </label>
+      <p class="hint">MP4, WebM, or MOV · up to 20 MB and 2 minutes</p>
+      <details class="advanced">
+        <summary>Recognition settings</summary>
+        <label for="model">IRIS 5 recognition model</label>
+        <select id="model">
+          <option value="iris.5.glance" selected>Balanced — IRIS 5 Glance</option>
+          <option value="iris.5.glimpse">Fastest — IRIS 5 Glimpse</option>
+          <option value="iris.5.view">Detailed — IRIS 5 View</option>
+          <option value="iris.5.gaze">Long messages — IRIS 5 Gaze</option>
+        </select>
+      </details>
+
+      <div id="demo-samples" class="samples" hidden>
+        <h3>Try a sample conversation</h3>
+        <p class="hint">Simulated messages for trying the interface.</p>
+        <div id="samples" class="stack"></div>
+      </div>
+
+      <form id="visitor-form" class="divider-form">
+        <label for="visitor-text">Prefer to type?</label>
+        <textarea id="visitor-text" rows="2" maxlength="1000" placeholder="Visitor, write your message here…" required></textarea>
+        <div class="quick-visitor">
+          <button type="button" data-urgent="interpreter">Need an interpreter</button>
+          <button type="button" data-urgent="repeat">I don't understand</button>
+        </div>
+        <button class="secondary full" type="submit">Send visitor message</button>
+      </form>
+    </section>
+
+    <section class="panel conversation-panel" aria-labelledby="conversation-title">
+      <div class="panel-head conversation-head">
+        <div><h2 id="conversation-title">Conversation</h2><p id="message-count">No messages yet</p></div>
+        <div class="exports">
+          <a id="export-txt" href="/api/session/export?format=txt" download>Download log</a>
+          <a id="export-json" href="/api/session/export?format=json" download>JSON</a>
+        </div>
+      </div>
+      <div id="conversation" class="conversation" role="log" aria-live="polite" aria-relevant="additions text" tabindex="0">
+        <div class="empty">
+          <div class="empty-icon" aria-hidden="true">↔</div>
+          <h3>A shared space for both sides</h3>
+          <p>The visitor can sign or type. Staff can reply in writing or by voice, then turn that reply into ASL.</p>
+          <ol>
+            <li><span>1</span> Visitor sends a message and checks the translation.</li>
+            <li><span>2</span> Staff answers with a written or spoken reply.</li>
+            <li><span>3</span> Visitor watches the reply in ASL and confirms.</li>
+          </ol>
+        </div>
+      </div>
+      <audio id="audio" controls hidden aria-label="Spoken visitor message"></audio>
+      <div class="conversation-footer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <span>Private to this browser. Messages clear when you end the session or after 2 hours of inactivity.</span>
+      </div>
+    </section>
+
+    <section class="panel staff-panel" aria-labelledby="staff-title">
+      <div class="panel-head">
+        <div class="step" aria-hidden="true">02</div>
+        <div><h2 id="staff-title">Staff replies</h2><p>English to American Sign Language</p></div>
+      </div>
+      <div id="sign-stage" class="sign-stage">
+        <video id="sign-video" controls playsinline loop aria-label="Signing avatar video" hidden></video>
+        <div id="sign-placeholder">
+          <div class="avatar-mark" aria-hidden="true">ASL</div>
+          <strong id="sign-title">Signed replies appear here</strong>
+          <p id="sign-caption">Choose a quick reply or write your own.</p>
+        </div>
+      </div>
+      <div id="video-caption" class="video-caption" hidden></div>
+      <div class="playback-actions">
+        <button id="slow" type="button" class="small secondary" aria-pressed="false" disabled>Slow playback</button>
+        <button id="reload-video" type="button" class="small secondary" hidden>Reload video</button>
+        <label class="avatar-label" for="avatar"><span class="sr-only">Signing avatar</span>
+          <select id="avatar" aria-label="Signing avatar"><option value="">Default avatar</option></select>
+        </label>
+      </div>
+
+      <div class="quick-head"><h3>Quick replies</h3><span>Select to edit</span></div>
+      <div id="quick-replies" class="quick-replies"></div>
+
+      <form id="staff-form" class="staff-form">
+        <div class="label-row"><label for="staff-text">Staff response</label><span id="staff-count">0 / 1000</span></div>
+        <textarea id="staff-text" rows="3" maxlength="1000" placeholder="Write a clear, short reply…" required></textarea>
+        <div class="staff-buttons">
+          <button id="dictate" type="button" class="secondary">Record speech</button>
+          <button id="send-staff" type="submit" class="primary">Send &amp; sign</button>
+        </div>
+        <label class="check-small"><input type="checkbox" id="text-only"> Send as text only, without generating a video</label>
+      </form>
+    </section>
+  </div>
+
+  <section class="urgent-section" aria-labelledby="urgent-title">
+    <div class="urgent-heading">
+      <div><p class="eyebrow">Visual alerts</p><h2 id="urgent-title">Need immediate attention?</h2></div>
+      <p>These phrases appear instantly as text. In an emergency, contact local emergency services.</p>
+    </div>
+    <div class="urgent-grid">
+      <div><h3>Visitor</h3><div class="urgent-buttons">
+        <button type="button" data-urgent="help" class="danger">I need help now</button>
+        <button type="button" data-urgent="emergency" class="danger">Call emergency services</button>
+      </div></div>
+      <div><h3>Staff</h3><div class="urgent-buttons">
+        <button type="button" data-urgent="staff_help" class="secondary">Help is coming</button>
+        <button type="button" data-urgent="staff_evacuate" class="secondary">Please leave the building</button>
+      </div></div>
+    </div>
+  </section>
+
+  <footer>
+    <div><strong>SignDesk</strong> · Built by Wood Between Studio</div>
+    <details>
+      <summary>Privacy and about</summary>
+      <p>Use this prototype for front-desk communication, not as a replacement for a qualified human interpreter during medical care, consent, or emergencies. Check translated messages before relying on them. Record only people who have consented.</p>
+      <p>SignDesk keeps conversation messages in server memory and does not save them to a database. Uploaded input files are deleted from Sign-Speak after processing; deletion may fail, and Sign-Speak may retain bytes for up to 14 days. Generated results follow Sign-Speak's retention policy. Sign-Speak's terms allow it to use submitted content to improve its services. Do not include sensitive personal or medical information.</p>
+    </details>
+  </footer>
+</main>
+
+<dialog id="confirm-dialog" aria-labelledby="dialog-title">
+  <h2 id="dialog-title">End this conversation?</h2>
+  <p>All messages in this session will be cleared. Download the conversation log first if you want to keep a copy.</p>
+  <div class="dialog-actions">
+    <button type="button" id="dialog-cancel" class="secondary">Keep conversation</button>
+    <button type="button" id="dialog-confirm" class="danger">End and clear</button>
+  </div>
+</dialog>
+</body>
+</html>

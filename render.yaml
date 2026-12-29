@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: signdesk-iris5
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: SIGNDESK_MODE
+        value: live
+      - key: SIGNDESK_SECURE_COOKIES
+        value: "1"
+      - key: SIGNDESK_MAX_API_CALLS
+        value: "300"
+      - key: SIGN_SPEAK_API_KEY
+        sync: false

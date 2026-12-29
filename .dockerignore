@@ -1,0 +1,15 @@
+*
+!Dockerfile
+!app.py
+!check_live.py
+!signdesk/
+!signdesk/**
+!static/
+!static/**
+!media/live-avatar-sample.mp4
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*
+**/*.key
+**/*secret*
